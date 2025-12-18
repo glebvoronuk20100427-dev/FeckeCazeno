@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Gleb Casino</title>
+<style>
+*{box-sizing:border-box;font-family:Arial}
+body{margin:0;background:#0b0b0b;color:#fff}
+.hidden{display:none}
+button{padding:10px 20px;background:#ff9800;border:none;border-radius:8px;cursor:pointer;margin:3px}
+input,select{padding:8px;border-radius:6px;border:none;margin:3px}
+#top{display:flex;justify-content:space-between;padding:10px;background:#111}
+#menu{display:flex;flex-wrap:wrap;justify-content:center;background:#151515;padding:8px}
+.screen{text-align:center;padding:15px}
+.game{background:#1a1a1a;margin:12px auto;padding:12px;border-radius:10px;max-width:500px}
+.win{color:#4caf50}
+.lose{color:#f44336}
+.slot{font-size:36px}
+#minerGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cell{background:#333;padding:18px;border-radius:6px;cursor:pointer}
+.safe{background:#4caf50}
+.bomb{background:#f44336}
+#crashMult{font-size:28px}
+</style>
+</head>
+
+<body>
+
+<div id="loginScreen" class="screen">
+<h1>🎰 Gleb Casino</h1>
+<input id="loginNick" placeholder="Ник">
+<br>
+<button onclick="login()">Войти</button>
+</div>
+
+<div id="appScreen" class="hidden">
+
+<div id="top">
+<div>
+<div>
+<span id="avatar">🙂</span>
+<b id="nick">Игрок</b>
+<span id="title">(Новичок)</span>
+</div>
+<div>
+Уровень: <span id="level">1</span> |
+XP: <span id="xp">0</span>
+</div>
+</div>
+<div>
+💰 <span id="money">0</span><br>
+💎 <span id="diamonds">0</span>
+</div>
+</div>
+
+<div id="menu">
+<button onclick="showScreen('games')">🎮 Игры</button>
+<button onclick="showScreen('levels')">⭐ Уровень</button>
+<button onclick="showScreen('bonus')">🎁 Бонус</button>
+<button onclick="showScreen('settings')">⚙</button>
+<button onclick="showScreen('admin')">🛠</button>
+</div>
+
+<div id="games" class="screen hidden">
+
+<!-- Орёл / Решка -->
+<div class="game">
+<h3>🪙 Орёл / Решка</h3>
+<input id="coinBet" type="number">
+<br>
+<button onclick="setMin('coinBet')">MIN</button>
+<button onclick="setMax('coinBet')">MAX</button>
+<br>
+<select id="coinChoice">
+<option value="орёл">Орёл</option>
+<option value="решка">Решка</option>
+</select>
+<br>
+<button onclick="coin()">Старт</button>
+<div id="coinRes"></div>
+</div>
+
+<!-- Слоты -->
+<div class="game">
+<h3>🎰 Слоты</h3>
+<input id="slotBet" type="number">
+<br>
+<button onclick="setMin('slotBet')">MIN</button>
+<button onclick="setMax('slotBet')">MAX</button>
+<br>
+<span id="s1" class="slot">❓</span>
+<span id="s2" class="slot">❓</span>
+<span id="s3" class="slot">❓</span>
+<br>
+<button onclick="slots()">Старт</button>
+<div id="slotRes"></div>
+</div>
+
+<!-- Минёр -->
+<div class="game">
+<h3>💣 Минёр</h3>
+<input id="minerBet" type="number">
+<br>
+<button onclick="setMin('minerBet')">MIN</button>
+<button onclick="setMax('minerBet')">MAX</button>
+<br>
+<select id="bombs">
+<option value="3">3 бомбы</option>
+<option value="6">6 бомб</option>
+<option value="9">9 бомб</option>
+</select>
+<br>
+<button onclick="startMiner()">Старт</button>
+<button onclick="cashMiner()">Забрать</button>
+<div id="minerGrid"></div>
+<div id="minerRes"></div>
+</div>
+
+<!-- Crash -->
+<div class="game">
+<h3>📈 Crash</h3>
+<input id="crashBet" type="number">
+<br>
+<button onclick="setMin('crashBet')">MIN</button>
+<button onclick="setMax('crashBet')">MAX</button>
+<div id="crashMult">1.00x</div>
+<button onclick="startCrash()">Старт</button>
+<button onclick="cashCrash()">Забрать</button>
+<div id="crashRes"></div>
+</div>
+
+<!-- Рулетка -->
+<div class="game">
+<h3>🎡 Рулетка</h3>
+<input id="rouletteBet" type="number">
+<br>
+<button onclick="setMin('rouletteBet')">MIN</button>
+<button onclick="setMax('rouletteBet')">MAX</button>
+<br>
+<select id="rouletteColor">
+<option value="">Цвет</option>
+<option value="red">🔴 x10</option>
+<option value="green">🟢 x5</option>
+<option value="black">⚫ x50</option>
+</select>
+<br>
+<button onclick="roulette()">Старт</button>
+<div id="rouletteRes"></div>
+</div>
+
+</div>
+
+<div id="levels" class="screen hidden">
+<p>100 XP = 1 уровень</p>
+<button onclick="convertXP()">Обменять XP</button>
+<div id="levelReward"></div>
+</div>
+
+<div id="bonus" class="screen hidden">
+<p>Серия: <b>x<span id="bonusSeries">0</span></b></p>
+<p>Следующий бонус: <b><span id="bonusNext">10 000 000</span></b></p>
+<button onclick="getBonus()">Забрать бонус</button>
+<div id="bonusRes"></div>
+</div>
+
+<div id="settings" class="screen hidden">
+<input id="newNick" placeholder="Ник (1 млрд)">
+<button onclick="changeNick()">Сменить ник</button>
+<br>
+<select id="avatarSelect">
+<option>🙂</option><option>😎</option><option>👑</option><option>😈</option>
+</select>
+<button onclick="buyAvatar()">Сменить смайлик</button>
+<br>
+<input id="newTitle" placeholder="Надпись">
+<button onclick="changeTitle()">Сменить надпись (20💎)</button>
+</div>
+
+<div id="admin" class="screen hidden">
+<input id="adminPass" placeholder="Пароль">
+<button onclick="adminLogin()">Войти</button>
+<div id="adminPanel" class="hidden">
+<input id="adminMoney" type="number" placeholder="Сколько денег">
+<button onclick="giveMoney()">Выдать деньги</button>
+<br>
+<button onclick="giveDiamonds()">Выдать алмазы (1000/день)</button>
+</div>
+</div>
+
+</div>
+
+<script>
+/* ================= ДАННЫЕ ================= */
+let data = JSON.parse(localStorage.getItem("casino")) || {
+money:1000000, diamonds:0, xp:0, level:1,
+nick:"", avatar:"🙂", title:"Новичок",
+bonusDay:0, bonusDate:"",
+diamondsDate:"",
+claimedLevels:[]
+};
+
+const moneyEl = money;
+const diamondsEl = diamonds;
+const xpEl = xp;
+const levelEl = level;
+
+/* ================= СОХРАНЕНИЕ ================= */
+function save(){ localStorage.setItem("casino", JSON.stringify(data)); }
+function update(){
+document.getElementById("money").innerText=data.money;
+document.getElementById("diamonds").innerText=data.diamonds;
+document.getElementById("xp").innerText=data.xp;
+document.getElementById("level").innerText=data.level;
+document.getElementById("bonusSeries").innerText=data.bonusDay;
+document.getElementById("bonusNext").innerText=(data.bonusDay+1)*10000000;
+}
+
+/* ================= ВХОД ================= */
+function login(){
+let n=loginNick.value.trim();
+if(!n)return;
+data.nick=n;
+nick.innerText=n;
+avatar.innerText=data.avatar;
+title.innerText="("+data.title+")";
+loginScreen.classList.add("hidden");
+appScreen.classList.remove("hidden");
+showScreen("games");
+update(); save();
+}
+
+/* ================= НАВИГАЦИЯ ================= */
+function showScreen(id){
+document.querySelectorAll(".screen").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+
+/* ================= MIN MAX ================= */
+function setMin(id){document.getElementById(id).value=100000}
+function setMax(id){document.getElementById(id).value=data.money}
+
+/* ================= XP / УРОВНИ ================= */
+const levelRewards={
+1:{money:10000000},
+3:{diamonds:1},
+5:{money:50000000},
+10:{diamonds:5},
+25:{money:200000000},
+50:{diamonds:20},
+99:{title:"Легенда"}
+};
+
+function addXP(v){data.xp+=v;save();update()}
+
+function convertXP(){
+let gained=0;
+while(data.xp>=100){
+data.xp-=100;
+data.level++;
+gained++;
+let r=levelRewards[data.level];
+if(r && !data.claimedLevels.includes(data.level)){
+if(r.money)data.money+=r.money;
+if(r.diamonds)data.diamonds+=r.diamonds;
+if(r.title){data.title=r.title;title.innerText="("+r.title+")";}
+data.claimedLevels.push(data.level);
+}
+}
+if(gained>0)document.getElementById("levelReward").innerText="Получены награды";
+save();update();
+}
+
+/* ================= БОНУС СЕРИЯ ================= */
+function getBonus(){
+let today=new Date().toDateString();
+if(data.bonusDate===today)return;
+if(data.bonusDate){
+let diff=(new Date(today)-new Date(data.bonusDate))/86400000;
+if(diff>1)data.bonusDay=0;
+}
+data.bonusDay++;
+let reward=data.bonusDay*10000000;
+data.money+=reward;
+data.bonusDate=today;
+bonusRes.innerText="+"+reward+" | серия x"+data.bonusDay;
+save();update();
+}
+
+/* ================= ПРОФИЛЬ ================= */
+function changeNick(){
+if(data.money<1000000000)return;
+data.money-=1000000000;
+data.nick=newNick.value;
+nick.innerText=data.nick;
+save();update();
+}
+function buyAvatar(){
+data.avatar=avatarSelect.value;
+avatar.innerText=data.avatar;
+save();
+}
+function changeTitle(){
+if(data.diamonds<20)return;
+data.diamonds-=20;
+data.title=newTitle.value;
+title.innerText="("+data.title+")";
+save();update();
+}
+
+/* ================= АДМИН ================= */
+function adminLogin(){
+if(adminPass.value==="Gleb20100427")
+adminPanel.classList.remove("hidden");
+}
+function giveMoney(){
+let v=+adminMoney.value;
+if(v>0){data.money+=v;save();update();}
+}
+function giveDiamonds(){
+let today=new Date().toDateString();
+if(data.diamondsDate===today)return alert("Лимит");
+data.diamonds+=1000;
+data.diamondsDate=today;
+save();update();
+}
+
+/* ================= ИГРЫ ================= */
+function coin(){
+let b=+coinBet.value;
+if(b<100000||b>data.money)return;
+data.money-=b;
+if((Math.random()<0.5?"орёл":"решка")===coinChoice.value){
+data.money+=b*2;addXP(1);
+coinRes.innerHTML="<span class='win'>WIN</span>";
+}else coinRes.innerHTML="<span class='lose'>LOSE</span>";
+save();update();
+}
+
+function slots(){
+let b=+slotBet.value;
+if(b<100000||b>data.money)return;
+data.money-=b;
+let a=["🍒","🍋","💎","7️⃣"];
+s1.innerText=a[Math.floor(Math.random()*4)];
+s2.innerText=a[Math.floor(Math.random()*4)];
+s3.innerText=a[Math.floor(Math.random()*4)];
+if(s1.innerText===s2.innerText&&s2.innerText===s3.innerText){
+data.money+=b*5;addXP(1);
+slotRes.innerHTML="<span class='win'>WIN</span>";
+}else slotRes.innerHTML="<span class='lose'>LOSE</span>";
+save();update();
+}
+
+/* Минёр */
+let bombsArr=[],minerActive=false,opened=0,minerBetVal=0;
+function startMiner(){
+let b=+minerBet.value;
+if(b<100000||b>data.money)return;
+data.money-=b;minerBetVal=b;opened=0;minerActive=true;
+minerGrid.innerHTML="";bombsArr=[];
+while(bombsArr.length<+bombs.value){
+let r=Math.floor(Math.random()*12);
+if(!bombsArr.includes(r))bombsArr.push(r);
+}
+for(let i=0;i<12;i++){
+let d=document.createElement("div");
+d.className="cell";
+d.onclick=()=>openCell(d,i);
+minerGrid.appendChild(d);
+}
+save();update();
+}
+function openCell(el,i){
+if(!minerActive)return;
+if(bombsArr.includes(i)){
+el.classList.add("bomb");
+minerRes.innerHTML="<span class='lose'>БОМБА</span>";
+minerActive=false;
+}else{
+el.classList.add("safe");
+opened++;addXP(1);
+}
+}
+function cashMiner(){
+if(!minerActive)return;
+let win=Math.floor(minerBetVal*(1+opened*0.3));
+data.money+=win;
+minerRes.innerHTML="<span class='win'>+"+win+"</span>";
+minerActive=false;
+save();update();
+}
+
+/* Crash */
+let crashX=1,crashEnd=0,crashInt=null,crashOn=false,crashBetVal=0;
+function startCrash(){
+let b=+crashBet.value;
+if(b<100000||b>data.money||crashOn)return;
+data.money-=b;crashBetVal=b;crashX=1;
+crashEnd=Math.random()*3+1.5;crashOn=true;
+crashInt=setInterval(()=>{
+crashX+=0.02;
+crashMult.innerText=crashX.toFixed(2)+"x";
+if(crashX>=crashEnd){
+clearInterval(crashInt);crashOn=false;
+crashRes.innerHTML="<span class='lose'>CRASH</span>";
+}
+},60);
+save();update();
+}
+function cashCrash(){
+if(!crashOn)return;
+clearInterval(crashInt);crashOn=false;
+let win=Math.floor(crashBetVal*crashX);
+data.money+=win;addXP(1);
+crashRes.innerHTML="<span class='win'>+"+win+"</span>";
+save();update();
+}
+
+/* Рулетка */
+function roulette(){
+let b=+rouletteBet.value;
+let c=rouletteColor.value;
+if(b<100000||b>data.money||!c)return;
+data.money-=b;
+let r=Math.random()*100;
+let res=r<45?"red":r<90?"green":"black";
+let mult=res==="red"?10:res==="green"?5:50;
+if(res===c){data.money+=b*mult;addXP(1);}
+rouletteRes.innerText="Выпало: "+res;
+save();update();
+}
+</script>
+
+</body>
+</html>
